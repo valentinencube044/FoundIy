@@ -590,7 +590,6 @@ async function handleDocumentImage(event){
  }
 }
 
-
 // ========================================
 // DOCUMENT TYPE IDENTIFICATION
 // ========================================
@@ -653,7 +652,6 @@ function identifyDocumentType(text){
  return "other";
 }
 
-
 function documentTypeName(type){
  const names={
   passport:"Passport",
@@ -665,7 +663,6 @@ function documentTypeName(type){
  };
  return names[type]||"Other document";
 }
-
 
 // ========================================
 // MANUAL DOCUMENT FIELDS
@@ -713,7 +710,6 @@ function updateDocumentFields(){
 
  label.textContent=labels[type]||"Document number — private";
 }
-
 
 // ========================================
 // SUBMIT FOUND DOCUMENT
@@ -786,7 +782,6 @@ function maskName(firstName,surname){
  return last?first+" "+last:first;
 }
 
-
 // ========================================
 // PUBLIC FOUND DOCUMENT DIRECTORY
 // ========================================
@@ -829,7 +824,6 @@ function escapeHTML(value){
   "'":"&#039;"
  })[char]);
 }
-
 
 // ========================================
 // SUPABASE SIGN UP
@@ -892,7 +886,6 @@ async function signupUser(event){
  }
 }
 
-
 // ========================================
 // SUPABASE LOGIN
 // ========================================
@@ -925,7 +918,6 @@ async function loginUser(event){
  }
 }
 
-
 // ========================================
 // LOAD USER PROFILE
 // ========================================
@@ -950,7 +942,6 @@ async function loadProfile(){
 
  currentProfile=data;
 }
-
 
 // ========================================
 // DASHBOARD
@@ -981,7 +972,6 @@ async function showDashboard(){
  go("dashboard");
 }
 
-
 // ========================================
 // LOG OUT
 // ========================================
@@ -999,7 +989,6 @@ async function logoutUser(){
  go("home");
  toast("You have been logged out.");
 }
-
 
 // ========================================
 // PASSWORD RESET
@@ -1031,7 +1020,6 @@ async function forgotPassword(event){
   button.textContent="Send reset instructions";
  }
 }
-
 
 // ========================================
 // RESTORE EXISTING LOGIN SESSION
