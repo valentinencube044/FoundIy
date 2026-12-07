@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>FOUNDLY — Find What's Lost</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+<style>
+:root{
+ --ink:#111827;--muted:#667085;--blue:#2457d6;
+ --line:#e6e9ef;--green:#168653;--bg:#f7f9fc;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;color:var(--ink);line-height:1.6;background:white}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+.container{width:min(1100px,92%);margin:auto}
+header{min-height:70px;border-bottom:1px solid var(--line);background:white;position:sticky;top:0;z-index:5}
+.nav{min-height:70px;display:flex;align-items:center;justify-content:space-between;gap:15px}
+.logo{font-size:25px;font-weight:900;letter-spacing:-1px;text-decoration:none;color:var(--ink)}
+.logo span{color:var(--blue)}
+.navlinks,.actions{display:flex;align-items:center;gap:15px}
+.navlinks a{font-size:13px;color:#475467;text-decoration:none}
+.btn{border:1px solid transparent;border-radius:9px;padding:11px 17px;font-size:13px;font-weight:700}
+.primary{background:var(--blue);color:white}
+.light{background:white;border-color:var(--line);color:var(--ink)}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.hero{background:linear-gradient(180deg,#f3f6ff,white);padding:80px 0}
+.hero-grid{display:grid;grid-template-columns:1fr 1fr;gap:35px;align-items:center}
+.eyebrow{font-size:11px;font-weight:bold;color:var(--blue);background:#eaf0ff;padding:7px 12px;border-radius:30px;display:inline-block}
+h1{font-size:clamp(38px,6vw,62px);line-height:1.1;letter-spacing:-2px;margin:20px 0}
+h1 span{color:var(--blue)}
+p{color:var(--muted)}
+.hero-art{background:white;border:1px solid var(--line);border-radius:22px;padding:35px;min-height:280px;box-shadow:0 15px 45px #1b32600c}
+.document{width:170px;height:190px;background:#edf2ff;border:1px solid #d8e2f5;border-radius:12px;margin:20px auto;padding:20px;transform:rotate(-4deg)}
+.document div{height:7px;background:#c5d2e9;border-radius:5px;margin:15px 0}
+.document .mask{height:25px;background:#1e293b}
+.section{padding:65px 0}
+.soft{background:var(--bg)}
+.heading{text-align:center;margin:0 auto 30px;max-width:650px}
+.heading h2{font-size:32px}
+.cards,.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}
+.card,.step{border:1px solid var(--line);border-radius:14px;padding:22px;background:white}
+.card h3,.step h3{margin:10px 0;font-size:16px}
+.card p,.step p{font-size:13px}
+.guarantee{padding:30px;background:#f0f5ff;border:1px solid #dce7ff;border-radius:18px}
+.guarantee h2{font-size:26px}
+.money{font-size:38px;font-weight:900;color:var(--blue);margin-top:10px}
+.page{display:none;min-height:70vh}
+.page.active{display:block}
+.auth-wrap{background:var(--bg);min-height:75vh;padding:45px 15px;display:flex;justify-content:center;align-items:flex-start}
+.auth-card{width:min(480px,100%);background:white;border:1px solid var(--line);border-radius:18px;padding:28px;box-shadow:0 15px 45px #1b32600a}
+.auth-logo{text-align:center;margin-bottom:15px}
+.auth-card h2{text-align:center;font-size:26px;margin-bottom:5px}
+.auth-sub{text-align:center;font-size:13px;margin-bottom:22px}
+.form{display:grid;gap:14px}
+.field label{display:block;font-size:12px;font-weight:700;margin-bottom:6px}
+.field input,.field select,.field textarea{
+ width:100%;padding:12px;border:1px solid #dce1e9;border-radius:9px;background:white;outline:none
+}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--blue)}
+.field textarea{min-height:90px;resize:vertical}
+.choice-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.choice{padding:11px;text-align:center;border:1px solid var(--line);border-radius:9px;font-size:13px;font-weight:700;cursor:pointer}
+.choice.selected{border-color:var(--blue);background:#f1f5ff;color:var(--blue)}
+.checkline{display:flex;gap:8px;font-size:11px;color:var(--muted)}
+.checkline input{margin-top:4px}
+.switch{text-align:center;font-size:12px;margin-top:18px}
+.switch button{border:0;background:none;color:var(--blue);font-weight:bold}
+.note{font-size:11px;margin-top:14px}
+.social{width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;background:white;font-weight:bold;margin-bottom:9px}
+.or{text-align:center;font-size:11px;color:#98a2b3;margin:12px}
+.dashboard,.workspace{background:var(--bg);padding:40px 0;min-height:75vh}
+.dashbox,.workbox{max-width:950px;margin:auto;background:white;border:1px solid var(--line);border-radius:16px;padding:25px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0}
+.stat{border:1px solid var(--line);border-radius:12px;padding:15px}
+.stat small{color:var(--muted)}
+.stat strong{display:block;font-size:23px}
+.panel{border:1px solid var(--line);border-radius:12px;padding:18px;margin-top:12px}
+.panel h3{margin-bottom:8px}
+.panel p{font-size:13px}
+.section-title{font-size:25px;margin:10px 0}
+.intro{font-size:13px;margin-bottom:22px}
+.upload-box{border:2px dashed #cbd5e1;border-radius:13px;padding:25px;text-align:center;background:#fafcff}
+.upload-box input{max-width:100%;margin-top:12px}
+.preview{width:100%;max-height:360px;object-fit:contain;background:#f1f5f9;border-radius:12px;margin-top:15px;display:none}
+.scan-status{padding:12px;border-radius:9px;background:#f0f5ff;color:#2448a0;font-size:13px;margin:15px 0;display:none}
+.progress{height:7px;background:#e5e7eb;border-radius:20px;overflow:hidden;margin-top:10px}
+.progress div{height:100%;width:0;background:var(--blue);transition:width .3s}
+.field-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.field-full{grid-column:1/-1}
+.privacy{background:#fff8e8;border:1px solid #f2dfb5;padding:14px;border-radius:10px;font-size:12px;color:#72541c;margin:15px 0}
+.listings{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:20px}
+.listing{border:1px solid var(--line);border-radius:13px;padding:18px;background:white}
+.listing h3{font-size:16px;margin-bottom:7px}
+.listing p{font-size:12px;margin:4px 0}
+.status{display:inline-block;padding:5px 9px;border-radius:20px;background:#eaf7ef;color:#167447;font-size:10px;font-weight:bold;margin-top:10px}
+.empty{text-align:center;padding:35px;border:1px dashed var(--line);border-radius:12px;color:var(--muted);font-size:13px;margin-top:20px}
+.searchbar{display:flex;gap:10px;margin:20px 0}
+.searchbar input{flex:1;min-width:0;padding:12px;border:1px solid var(--line);border-radius:9px}
+footer{padding:30px 0;border-top:1px solid var(--line)}
+.footerrow{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#111827;color:white;padding:12px 18px;border-radius:10px;font-size:12px;display:none;z-index:10;max-width:90%}
+.toast.show{display:block}
+.hidden{display:none!important}
+@media(max-width:700px){
+ .hero-grid{grid-template-columns:1fr}
+ .navlinks{display:none}
+ .cards,.steps,.listings{grid-template-columns:1fr}
+ .stats{grid-template-columns:1fr}
+ .hero{padding:55px 0}
+ .auth-card{padding:22px}
+ .field-grid{grid-template-columns:1fr}
+ .field-full{grid-column:auto}
+ .searchbar{flex-direction:column}
+ .nav{flex-wrap:wrap;padding:10px 0}
+ .actions{gap:7px}
+ .actions .btn{padding:9px 11px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+ <div class="container nav">
+  <a class="logo" href="#" onclick="go('home');return false">FOUND<span>LY</span></a>
+
+  <nav class="navlinks">
+   <a href="#" onclick="go('home');return false">Home</a>
+   <a href="#" onclick="go('found');return false">Found documents</a>
+   <a href="#how" onclick="go('home');return false">How it works</a>
+  </nav>
+
+  <div class="actions">
+   <button class="btn light" onclick="go('login')">Log in</button>
+   <button class="btn primary" onclick="go('signup')">Create account</button>
+  </div>
+ </div>
+</header>
+
+<!-- HOME -->
+<main id="home" class="page active">
+
+ <section class="hero">
+  <div class="container hero-grid">
+   <div>
+    <span class="eyebrow">SECURE DOCUMENT RECOVERY</span>
+    <h1>Find what's lost.<br><span>Return what's yours.</span></h1>
+    <p>FOUNDLY connects people who have lost identity documents with people who have found them through a secure recovery process.</p>
+
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:25px">
+     <button class="btn primary" onclick="go('found')">View found documents →</button>
+     <button class="btn light" onclick="go('report')">I found a document</button>
+    </div>
+
+    <p style="font-size:12px;margin-top:18px">Free to browse · Private by design · Verified handovers</p>
+   </div>
+
+   <div class="hero-art">
+    <b>SECURE RECOVERY</b>
+    <div class="document">
+     <small>IDENTITY DOCUMENT</small>
+     <div></div><div style="width:65%"></div><div></div><div class="mask"></div>
+    </div>
+    <p style="text-align:center;font-size:12px">Your personal information stays private.</p>
+   </div>
+  </div>
+ </section>
+
+ <section class="section" id="how">
+  <div class="container">
+   <div class="heading">
+    <h2>How FOUNDLY works</h2>
+    <p>A clear and secure recovery process.</p>
+   </div>
+
+   <div class="steps">
+    <div class="step"><b>01</b><h3>Report</h3><p>A finder reports a found document. An owner reports a missing document.</p></div>
+    <div class="step"><b>02</b><h3>Verify</h3><p>FOUNDLY reviews possible matches and checks ownership evidence.</p></div>
+    <div class="step"><b>03</b><h3>Return</h3><p>Both parties approve an authorised collection and confirm the handover.</p></div>
+   </div>
+  </div>
+ </section>
+
+ <section class="section soft">
+  <div class="container">
+   <div class="guarantee">
+    <h2>100% Money-Back Guarantee</h2>
+    <p>If you pay the US$5 recovery fee and your verified ID is not successfully returned, FOUNDLY promises a full US$5 refund under its Refund Policy.</p>
+    <div class="money">$5 back</div>
+   </div>
+  </div>
+ </section>
+
+ <section class="section">
+  <div class="container">
+   <div class="heading"><h2>Designed to protect everyone</h2></div>
+   <div class="cards">
+    <div class="card"><h3>🔒 Private information</h3><p>Contact details and sensitive identity information are restricted.</p></div>
+    <div class="card"><h3>📸 Handover evidence</h3><p>Consent-based photo evidence can support the handover process.</p></div>
+    <div class="card"><h3>💵 Finder reward</h3><p>Eligible finders receive US$2 within 24 hours after confirmed delivery.</p></div>
+   </div>
+  </div>
+ </section>
+</main>
+
+<!-- FREE FOUND DOCUMENT REPORT -->
+<section id="report" class="page workspace">
+ <div class="container">
+  <div class="workbox">
+   <span class="eyebrow">FREE DOCUMENT REPORT</span>
+   <h2 class="section-title">Report a found document</h2>
+   <p class="intro">You can report a document without creating an account. Take or upload a clear photo, scan it and enter the requested details manually.</p>
+
+   <div class="privacy">
+    <strong>Privacy notice:</strong> Your original document image and personal information must not be published publicly. In this prototype, the image is processed in your browser and is not uploaded to a secure server.
+   </div>
+
+   <div class="upload-box">
+    <strong>Take a photo or choose an image</strong>
+    <p style="font-size:12px;margin-top:5px">Place the document on a flat surface and make sure the text is visible.</p>
+    <input type="file" id="documentImage" accept="image/*" capture="environment" onchange="handleDocumentImage(event)">
+    <img id="imagePreview" class="preview" alt="Private document preview">
+   </div>
+
+   <div id="scanStatus" class="scan-status">
+    <span id="scanMessage">Preparing scan...</span>
+    <div class="progress"><div id="scanProgress"></div></div>
+   </div>
+
+   <div id="documentForm" class="hidden">
+    <h3 style="margin:22px 0 5px">Document information</h3>
+    <p style="font-size:12px;margin-bottom:16px">The scanner suggests a document category only. It will not fill in names, dates of birth or document numbers.</p>
+
+    <form class="form" onsubmit="submitFoundReport(event)">
+
+     <div class="field-grid">
+      <div class="field">
+       <label>Document type</label>
+       <select id="documentType" required onchange="updateDocumentFields()">
+        <option value="">Select document type</option>
+        <option value="passport">Passport</option>
+        <option value="national_id">National identity card</option>
+        <option value="drivers_license">Driver's licence</option>
+        <option value="residence_permit">Residence permit</option>
+        <option value="birth_certificate">Birth certificate</option>
+        <option value="other">Other document</option>
+       </select>
+      </div>
+
+      <div class="field">
+       <label>Country / issuing authority</label>
+       <input id="country" placeholder="e.g. Zimbabwe">
+      </div>
+
+      <div class="field">
+       <label>First name(s) — private</label>
+       <input id="firstName" autocomplete="off" placeholder="Enter first name(s)">
+      </div>
+
+      <div class="field">
+       <label>Surname — private</label>
+       <input id="surname" autocomplete="off" placeholder="Enter surname">
+      </div>
+
+      <div class="field">
+       <label>Date of birth — private</label>
+       <input id="dateOfBirth" type="text" placeholder="Enter date of birth">
+      </div>
+
+      <div class="field">
+       <label id="numberLabel">Document number — private</label>
+       <input id="documentNumber" autocomplete="off" placeholder="Enter document number">
+      </div>
+
+      <div class="field field-full">
+       <label>Where was it found?</label>
+       <input id="locationFound" required placeholder="Town, suburb or general area">
+      </div>
+
+      <div class="field field-full">
+       <label>Additional notes (optional)</label>
+       <textarea id="additionalNotes" placeholder="Any useful information about where it was found"></textarea>
+      </div>
+     </div>
+
+     <div class="privacy">
+      <strong>Important:</strong> The fields marked private are for restricted verification only. Do not enter unnecessary sensitive information. Never upload bank cards or payment cards.
+     </div>
+
+     <label class="checkline">
+      <input type="checkbox" id="reportConsent" required>
+      I confirm that I found this document and agree to submit this report for review.
+     </label>
+
+     <button class="btn primary" id="reportButton">Submit found document</button>
+    </form>
+   </div>
+
+   <p class="note">Free reporting is available without logging in. This is currently a browser demonstration; reports are not yet saved to the FOUNDLY database.</p>
+  </div>
+ </div>
+</section>
+
+<!-- FOUND DOCUMENTS -->
+<section id="found" class="page workspace">
+ <div class="container">
+  <div class="workbox">
+   <span class="eyebrow">DOCUMENT DIRECTORY</span>
+   <h2 class="section-title">Found documents</h2>
+   <p class="intro">Browse reports without logging in. Public listings show limited information to protect document owners.</p>
+
+   <div class="searchbar">
+    <input id="searchFound" placeholder="Search by document type or area..." oninput="renderListings()">
+    <button class="btn primary" onclick="renderListings()">Search</button>
+   </div>
+
+   <div id="listingArea">
+    <div class="empty">No found documents have been reported in this browser session yet.</div>
+   </div>
+
+   <div style="margin-top:22px">
+    <button class="btn primary" onclick="go('report')">Report a found document</button>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- SIGN UP -->
+<section id="signup" class="page">
+ <div class="auth-wrap">
+  <div class="auth-card">
+   <div class="auth-logo"><a class="logo" href="#" onclick="go('home');return false">FOUND<span>LY</span></a></div>
+   <h2>Create your account</h2>
+   <p class="auth-sub">Join FOUNDLY and help documents find their way home.</p>
+
+   <button class="social" onclick="socialLogin('Google')">Continue with Google</button>
+   <button class="social" onclick="socialLogin('Apple')">Continue with Apple</button>
+   <div class="or">OR SIGN UP WITH EMAIL</div>
+
+   <form class="form" onsubmit="signupUser(event)">
+    <div class="field"><label>Full name</label><input id="signupName" required placeholder="Your full name"></div>
+    <div class="field"><label>Email address</label><input id="signupEmail" type="email" required placeholder="you@example.com"></div>
+    <div class="field"><label>Phone number (optional)</label><input id="signupPhone" type="tel" placeholder="+263..."></div>
+
+    <div class="field">
+     <label>I am joining as</label>
+     <div class="choice-row">
+      <div class="choice selected" onclick="chooseRole('owner',this)">Document owner</div>
+      <div class="choice" onclick="chooseRole('finder',this)">Document finder</div>
+     </div>
+    </div>
+
+    <div class="field"><label>Password (minimum 8 characters)</label><input id="signupPassword" type="password" minlength="8" required></div>
+    <div class="field"><label>Confirm password</label><input id="signupConfirm" type="password" required></div>
+
+    <label class="checkline"><input type="checkbox" required> I agree to the Terms and Privacy Policy.</label>
+    <button class="btn primary" id="signupButton">Create account</button>
+   </form>
+
+   <p class="switch">Already have an account? <button onclick="go('login')">Log in</button></p>
+   <p class="note">Email confirmation may be required before your first login.</p>
+  </div>
+ </div>
+</section>
+
+<!-- LOGIN -->
+<section id="login" class="page">
+ <div class="auth-wrap">
+  <div class="auth-card">
+   <div class="auth-logo"><a class="logo" href="#" onclick="go('home');return false">FOUND<span>LY</span></a></div>
+   <h2>Welcome back</h2>
+   <p class="auth-sub">Log in to continue to your FOUNDLY account.</p>
+
+   <button class="social" onclick="socialLogin('Google')">Continue with Google</button>
+   <button class="social" onclick="socialLogin('Apple')">Continue with Apple</button>
+   <div class="or">OR LOG IN WITH EMAIL</div>
+
+   <form class="form" onsubmit="loginUser(event)">
+    <div class="field"><label>Email address</label><input id="loginEmail" type="email" required placeholder="you@example.com"></div>
+    <div class="field"><label>Password</label><input id="loginPassword" type="password" required></div>
+    <button type="button" onclick="go('forgot')" style="border:0;background:none;color:var(--blue);text-align:right;font-size:12px">Forgot password?</button>
+    <button class="btn primary" id="loginButton">Log in</button>
+   </form>
+
+   <p class="switch">Don't have an account? <button onclick="go('signup')">Sign up</button></p>
+  </div>
+ </div>
+</section>
+
+<!-- FORGOT PASSWORD -->
+<section id="forgot" class="page">
+ <div class="auth-wrap">
+  <div class="auth-card">
+   <div class="auth-logo"><a class="logo" href="#" onclick="go('home');return false">FOUND<span>LY</span></a></div>
+   <h2>Reset password</h2>
+   <p class="auth-sub">Enter the email address linked to your account.</p>
+   <form class="form" onsubmit="forgotPassword(event)">
+    <div class="field"><label>Email address</label><input id="forgotEmail" type="email" required></div>
+    <button class="btn primary" id="resetButton">Send reset instructions</button>
+   </form>
+   <p class="switch"><button onclick="go('login')">Back to login</button></p>
+  </div>
+ </div>
+</section>
+
+<!-- DASHBOARD -->
+<section id="dashboard" class="page dashboard">
+ <div class="container">
+  <div class="dashbox">
+   <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap">
+    <div>
+     <span class="eyebrow">YOUR WORKSPACE</span>
+     <h2 id="dashTitle" style="margin-top:10px">Your dashboard</h2>
+     <p id="dashWelcome"></p>
+    </div>
+    <button class="btn light" onclick="logoutUser()">Log out</button>
+   </div>
+
+   <div class="stats">
+    <div class="stat"><small>My reports</small><strong>00</strong></div>
+    <div class="stat"><small>Potential matches</small><strong>00</strong></div>
+    <div class="stat"><small>Recovery fee</small><strong>$5</strong></div>
+   </div>
+
+   <div class="panel">
+    <h3>My account</h3>
+    <p id="dashEmail"></p>
+    <p id="dashRole"></p>
+   </div>
+
+   <div class="panel">
+    <h3>Recovery status</h3>
+    <p>Report submitted: Not yet submitted</p>
+    <p>Potential match: Pending</p>
+    <p>Collection: Pending</p>
+   </div>
+
+   <p class="note">This is an account dashboard prototype. Document reports and live matching have not yet been connected.</p>
+   <button class="btn primary" style="margin-top:18px" onclick="go('home')">Back to home</button>
+  </div>
+ </div>
+</section>
+
+<footer>
+ <div class="container footerrow">
+  <div>
+   <a class="logo" href="#" onclick="go('home');return false">FOUND<span>LY</span></a>
+   <p style="font-size:11px">Find What's Lost. Return What's Yours.</p>
+  </div>
+  <p style="font-size:11px">© <span id="year"></span> FOUNDLY</p>
+ </div>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ========================================
+// SUPABASE CONNECTION
+// Use only the public publishable key.
+// Never place a secret/service-role key here.
+// ========================================
+
+const SUPABASE_URL = "https://ziafxcddarrbwjmkpstw.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_vaPdROhDOWyLGS8Je8PuMg_kc5yENfh";
+
+const db = window.supabase.createClient(
+ SUPABASE_URL,
+ SUPABASE_PUBLISHABLE_KEY
+);
+
+// ========================================
+// APP STATE
+// ========================================
+
+let selectedRole = "owner";
+let currentUser = null;
+let currentProfile = null;
+
+// Demo-only reports: kept in memory, not uploaded.
+let foundReports = [];
+let selectedImageFile = null;
+let selectedImageURL = null;
+
+document.getElementById("year").textContent = new Date().getFullYear();
+
+function toast(message){
+ const t=document.getElementById("toast");
+ t.textContent=message;
+ t.classList.add("show");
+ clearTimeout(window.toastTimer);
+ window.toastTimer=setTimeout(()=>t.classList.remove("show"),4500);
+}
+
+function go(page){
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+ const target=document.getElementById(page);
+ if(target) target.classList.add("active");
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function chooseRole(role,element){
+ selectedRole=role;
+ document.querySelectorAll(".choice").forEach(x=>x.classList.remove("selected"));
+ element.classList.add("selected");
+}
+
+function socialLogin(provider){
+ toast(provider+" login is not configured yet. Please use email login.");
+}
+
+// ========================================
+// DOCUMENT SCANNER
+// OCR DETECTS CATEGORY ONLY.
+// NO PERSONAL DATA IS AUTOFILLED.
+// ========================================
+
+async function handleDocumentImage(event){
+ const file=event.target.files[0];
+ if(!file) return;
+
+ if(!file.type.startsWith("image/")){
+  toast("Please choose an image file.");
+  return;
+ }
+
+ selectedImageFile=file;
+
+ if(selectedImageURL) URL.revokeObjectURL(selectedImageURL);
+ selectedImageURL=URL.createObjectURL(file);
+
+ const preview=document.getElementById("imagePreview");
+ preview.src=selectedImageURL;
+ preview.style.display="block";
+
+ document.getElementById("documentForm").classList.remove("hidden");
+
+ const status=document.getElementById("scanStatus");
+ const message=document.getElementById("scanMessage");
+ const progress=document.getElementById("scanProgress");
+
+ status.style.display="block";
+ message.textContent="Preparing document scan...";
+ progress.style.width="0%";
+
+ // Clear all fields before scanning.
+ clearDocumentFields();
+
+ if(!window.Tesseract){
+  message.textContent="OCR could not load. Please select the document type manually.";
+  return;
+ }
+
+ try{
+  const result=await Tesseract.recognize(file,"eng",{
+   logger: info=>{
+    if(info.status==="recognizing text"){
+     const percent=Math.round((info.progress||0)*100);
+     progress.style.width=percent+"%";
+     message.textContent="Scanning document... "+percent+"%";
+    }
+   }
+  });
+
+  const ocrText=result.data.text||"";
+  const detectedType=identifyDocumentType(ocrText);
+
+  document.getElementById("documentType").value=detectedType;
+  updateDocumentFields();
+
+  // Deliberately do not populate names, dates or numbers.
+  clearPersonalFieldsOnly();
+
+  progress.style.width="100%";
+
+  if(detectedType==="other"){
+   message.textContent="Document type not recognised confidently. Please select the correct type manually.";
+  }else{
+   message.textContent="Document detected: "+documentTypeName(detectedType)+". Please enter the details manually.";
+  }
+
+ }catch(error){
+  console.error("OCR error:",error);
+  message.textContent="Could not scan this image. Please select the document type manually.";
+ }
+}
+
+
+// ========================================
+// DOCUMENT TYPE IDENTIFICATION
+// ========================================
+
+function identifyDocumentType(text){
+ const cleanText=text.toUpperCase().replace(/\s+/g," ");
+
+ // Passport clues
+ const passportIndicators=[
+  "PASSPORT",
+  "PASSPORT NO",
+  "PASSPORT NUMBER",
+  "REPUBLIC OF ZIMBABWE",
+  "TYPE PN",
+  "TYPE P"
+ ];
+
+ const passportScore=passportIndicators.filter(
+  word=>cleanText.includes(word)
+ ).length;
+
+ // MRZ passport lines commonly begin with P< followed by a country code.
+ const hasPassportMRZ=/P<[A-Z]{3}/.test(cleanText);
+
+ if(passportScore>=2 || hasPassportMRZ){
+  return "passport";
+ }
+
+ // Zimbabwe national identity card clues
+ if(
+  cleanText.includes("NATIONAL REGISTRATION") ||
+  (
+   cleanText.includes("ID NUMBER") &&
+   cleanText.includes("VILLAGE OF ORIGIN")
+  )
+ ){
+  return "national_id";
+ }
+
+ // Driving licence clues
+ if(
+  cleanText.includes("DRIVING LICENCE") ||
+  cleanText.includes("DRIVER LICENCE") ||
+  cleanText.includes("DRIVING LICENSE")
+ ){
+  return "drivers_license";
+ }
+
+ if(
+  cleanText.includes("RESIDENCE PERMIT") ||
+  cleanText.includes("PERMIT NUMBER")
+ ){
+  return "residence_permit";
+ }
+
+ if(cleanText.includes("BIRTH CERTIFICATE")){
+  return "birth_certificate";
+ }
+
+ return "other";
+}
+
+
+function documentTypeName(type){
+ const names={
+  passport:"Passport",
+  national_id:"National identity card",
+  drivers_license:"Driver's licence",
+  residence_permit:"Residence permit",
+  birth_certificate:"Birth certificate",
+  other:"Other document"
+ };
+ return names[type]||"Other document";
+}
+
+
+// ========================================
+// MANUAL DOCUMENT FIELDS
+// ========================================
+
+function clearPersonalFieldsOnly(){
+ [
+  "firstName",
+  "surname",
+  "dateOfBirth",
+  "documentNumber"
+ ].forEach(id=>{
+  const field=document.getElementById(id);
+  if(field) field.value="";
+ });
+}
+
+function clearDocumentFields(){
+ [
+  "country",
+  "firstName",
+  "surname",
+  "dateOfBirth",
+  "documentNumber",
+  "locationFound",
+  "additionalNotes"
+ ].forEach(id=>{
+  const field=document.getElementById(id);
+  if(field) field.value="";
+ });
+}
+
+function updateDocumentFields(){
+ const type=document.getElementById("documentType").value;
+ const label=document.getElementById("numberLabel");
+
+ const labels={
+  passport:"Passport number — private",
+  national_id:"National ID number — private",
+  drivers_license:"Licence number — private",
+  residence_permit:"Permit number — private",
+  birth_certificate:"Certificate number — private",
+  other:"Document number — private"
+ };
+
+ label.textContent=labels[type]||"Document number — private";
+}
+
+
+// ========================================
+// SUBMIT FOUND DOCUMENT
+// DEMO ONLY — NO DATABASE UPLOAD
+// ========================================
+
+function submitFoundReport(event){
+ event.preventDefault();
+
+ if(!selectedImageFile){
+  toast("Please take or upload a document photo first.");
+  return;
+ }
+
+ const type=document.getElementById("documentType").value;
+ const location=document.getElementById("locationFound").value.trim();
+
+ if(!type || !location){
+  toast("Please select the document type and enter where it was found.");
+  return;
+ }
+
+ const firstName=document.getElementById("firstName").value.trim();
+ const surname=document.getElementById("surname").value.trim();
+
+ const report={
+  id:"FND-"+Date.now(),
+  type:type,
+  country:document.getElementById("country").value.trim(),
+  firstName:firstName,
+  surname:surname,
+  dateOfBirth:document.getElementById("dateOfBirth").value.trim(),
+  documentNumber:document.getElementById("documentNumber").value.trim(),
+  location:location,
+  notes:document.getElementById("additionalNotes").value.trim(),
+  createdAt:new Date().toLocaleDateString()
+ };
+
+ // Public directory receives only limited information.
+ // No document photo, face, full DOB or document number.
+ foundReports.unshift({
+  id:report.id,
+  type:report.type,
+  location:report.location,
+  createdAt:report.createdAt,
+  maskedName:maskName(firstName,surname)
+ });
+
+ toast("Demo report submitted. It is visible in this browser session.");
+
+ event.target.reset();
+ document.getElementById("documentForm").classList.add("hidden");
+ document.getElementById("scanStatus").style.display="none";
+ document.getElementById("imagePreview").style.display="none";
+ document.getElementById("documentImage").value="";
+ selectedImageFile=null;
+
+ if(selectedImageURL){
+  URL.revokeObjectURL(selectedImageURL);
+  selectedImageURL=null;
+ }
+
+ renderListings();
+ go("found");
+}
+
+function maskName(firstName,surname){
+ const first=firstName?firstName.charAt(0).toUpperCase()+"•••":"Name not displayed";
+ const last=surname?surname.charAt(0).toUpperCase()+"•••":"";
+ return last?first+" "+last:first;
+}
+
+
+// ========================================
+// PUBLIC FOUND DOCUMENT DIRECTORY
+// ========================================
+
+function renderListings(){
+ const area=document.getElementById("listingArea");
+ const search=(document.getElementById("searchFound").value||"").toLowerCase();
+
+ const filtered=foundReports.filter(report=>{
+  return (
+   documentTypeName(report.type).toLowerCase().includes(search) ||
+   report.location.toLowerCase().includes(search)
+  );
+ });
+
+ if(filtered.length===0){
+  area.innerHTML='<div class="empty">No matching found documents are available in this browser session.</div>';
+  return;
+ }
+
+ area.innerHTML='<div class="listings">'+filtered.map(report=>`
+  <article class="listing">
+   <span class="eyebrow">${escapeHTML(documentTypeName(report.type))}</span>
+   <h3>Found ${escapeHTML(documentTypeName(report.type))}</h3>
+   <p><strong>Reference:</strong> ${escapeHTML(report.id)}</p>
+   <p><strong>Area found:</strong> ${escapeHTML(report.location)}</p>
+   <p><strong>Name:</strong> ${escapeHTML(report.maskedName)}</p>
+   <p><strong>Reported:</strong> ${escapeHTML(report.createdAt)}</p>
+   <span class="status">Awaiting private verification</span>
+  </article>
+ `).join("")+'</div>';
+}
+
+function escapeHTML(value){
+ return String(value||"").replace(/[&<>"']/g,char=>({
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#039;"
+ })[char]);
+}
+
+
+// ========================================
+// SUPABASE SIGN UP
+// ========================================
+
+async function signupUser(event){
+ event.preventDefault();
+
+ const button=document.getElementById("signupButton");
+ const name=document.getElementById("signupName").value.trim();
+ const email=document.getElementById("signupEmail").value.trim().toLowerCase();
+ const phone=document.getElementById("signupPhone").value.trim();
+ const password=document.getElementById("signupPassword").value;
+ const confirm=document.getElementById("signupConfirm").value;
+
+ if(password.length<8){
+  toast("Password must be at least 8 characters.");
+  return;
+ }
+
+ if(password!==confirm){
+  toast("Your passwords do not match.");
+  return;
+ }
+
+ button.disabled=true;
+ button.textContent="Creating account...";
+
+ try{
+  const {data,error}=await db.auth.signUp({
+   email,
+   password,
+   options:{
+    data:{
+     full_name:name,
+     role:selectedRole,
+     phone:phone
+    }
+   }
+  });
+
+  if(error) throw error;
+
+  if(data.session){
+   currentUser=data.user;
+   await loadProfile();
+   await showDashboard();
+   toast("Your account has been created.");
+  }else{
+   toast("Account created. Check your email for the confirmation link.");
+   go("login");
+  }
+
+ }catch(error){
+  console.error(error);
+  toast(error.message||"Could not create your account.");
+ }finally{
+  button.disabled=false;
+  button.textContent="Create account";
+ }
+}
+
+
+// ========================================
+// SUPABASE LOGIN
+// ========================================
+
+async function loginUser(event){
+ event.preventDefault();
+
+ const button=document.getElementById("loginButton");
+ const email=document.getElementById("loginEmail").value.trim().toLowerCase();
+ const password=document.getElementById("loginPassword").value;
+
+ button.disabled=true;
+ button.textContent="Logging in...";
+
+ try{
+  const {data,error}=await db.auth.signInWithPassword({email,password});
+  if(error) throw error;
+
+  currentUser=data.user;
+  await loadProfile();
+  await showDashboard();
+  toast("Welcome back!");
+
+ }catch(error){
+  console.error(error);
+  toast(error.message||"Login failed. Check your details.");
+ }finally{
+  button.disabled=false;
+  button.textContent="Log in";
+ }
+}
+
+
+// ========================================
+// LOAD USER PROFILE
+// ========================================
+
+async function loadProfile(){
+ if(!currentUser) return;
+
+ const {data,error}=await db
+  .from("profiles")
+  .select("id,full_name,role,created_at")
+  .eq("id",currentUser.id)
+  .single();
+
+ if(error){
+  console.error("Profile error:",error);
+  currentProfile={
+   full_name:currentUser.user_metadata?.full_name||"FOUNDLY user",
+   role:currentUser.user_metadata?.role||"owner"
+  };
+  return;
+ }
+
+ currentProfile=data;
+}
+
+
+// ========================================
+// DASHBOARD
+// ========================================
+
+async function showDashboard(){
+ if(!currentUser){
+  go("login");
+  return;
+ }
+
+ if(!currentProfile) await loadProfile();
+
+ const name=currentProfile?.full_name||
+  currentUser.user_metadata?.full_name||"FOUNDLY user";
+
+ const role=currentProfile?.role||
+  currentUser.user_metadata?.role||"owner";
+
+ document.getElementById("dashTitle").textContent=
+  role==="finder"?"Finder dashboard":"Owner dashboard";
+
+ document.getElementById("dashWelcome").textContent="Welcome, "+name;
+ document.getElementById("dashEmail").textContent=currentUser.email||"";
+ document.getElementById("dashRole").textContent=
+  "Account type: "+(role==="finder"?"Document finder":"Document owner");
+
+ go("dashboard");
+}
+
+
+// ========================================
+// LOG OUT
+// ========================================
+
+async function logoutUser(){
+ const {error}=await db.auth.signOut();
+
+ if(error){
+  toast(error.message);
+  return;
+ }
+
+ currentUser=null;
+ currentProfile=null;
+ go("home");
+ toast("You have been logged out.");
+}
+
+
+// ========================================
+// PASSWORD RESET
+// ========================================
+
+async function forgotPassword(event){
+ event.preventDefault();
+
+ const button=document.getElementById("resetButton");
+ const email=document.getElementById("forgotEmail").value.trim().toLowerCase();
+
+ button.disabled=true;
+ button.textContent="Sending...";
+
+ try{
+  const {error}=await db.auth.resetPasswordForEmail(email,{
+   redirectTo:window.location.origin
+  });
+
+  if(error) throw error;
+
+  toast("If the account exists, reset instructions have been sent.");
+  go("login");
+
+ }catch(error){
+  toast(error.message||"Could not send reset email.");
+ }finally{
+  button.disabled=false;
+  button.textContent="Send reset instructions";
+ }
+}
+
+
+// ========================================
+// RESTORE EXISTING LOGIN SESSION
+// ========================================
+
+async function restoreSession(){
+ try{
+  const {data,error}=await db.auth.getSession();
+  if(error) throw error;
+
+  if(data.session){
+   currentUser=data.session.user;
+   await loadProfile();
+  }
+ }catch(error){
+  console.error("Session restore error:",error);
+ }
+}
+
+db.auth.onAuthStateChange((event,session)=>{
+ if(session){
+  currentUser=session.user;
+ }else if(event==="SIGNED_OUT"){
+  currentUser=null;
+  currentProfile=null;
+ }
+});
+
+restoreSession();
+
+</script>
+</body>
+</html>
